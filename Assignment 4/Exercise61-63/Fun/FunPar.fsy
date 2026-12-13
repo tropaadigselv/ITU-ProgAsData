@@ -18,12 +18,17 @@
 %token LPAR RPAR 
 %token EOF
 
-%left ELSE ARROW           /* lowest precedence  */
+%token SEQ    /* ExamJan2026 */
+
+/* lowest precedence  */
+%right SEQ              /* ExamJan2026 */
+%left ELSE ARROW        
 %left EQ NE 
 %left GT LT GE LE
 %left PLUS MINUS
 %left TIMES DIV MOD 
-%nonassoc NOT           /* highest precedence  */
+%nonassoc NOT           
+/* highest precedence  */
 
 %start Main
 %type <Absyn.expr> Main Expr AtExpr Const
@@ -52,6 +57,7 @@ Expr:
   | Expr LT    Expr                     { Prim("<",  $1, $3)     }
   | Expr GE    Expr                     { Prim(">=", $1, $3)     }
   | Expr LE    Expr                     { Prim("<=", $1, $3)     }
+  | Expr SEQ   Expr                     { Seq($1, $3)            } /* ExamJan2026 */
 ;
 
 AtExpr:

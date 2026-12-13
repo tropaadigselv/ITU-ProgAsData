@@ -75,6 +75,9 @@ let rec eval (e: expr) (env: value env) : value =
             let fBodyEnv = (x, xVal) :: fDeclEnv in
             eval fBody fBodyEnv            
         | _ -> failwith "eval Call: not a function"
+    | Seq(e1, e2) ->
+        let v1 = eval e1 env
+        eval e2 env
 
 (* Evaluate in empty environment: program must have no free variables: *)
 

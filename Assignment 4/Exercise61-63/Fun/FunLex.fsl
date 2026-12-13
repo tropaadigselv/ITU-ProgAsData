@@ -58,6 +58,7 @@ rule Token = parse
   | '('             { LPAR }
   | ')'             { RPAR }
   | eof             { EOF }
+  | ';'             { SEQ }     (* ExamJan2026 *)
   | _               { failwith "Lexer error: illegal symbol" }
 
 and SkipComment = parse

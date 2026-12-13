@@ -10,5 +10,6 @@ type expr =
   | Prim of string * expr * expr
   | If of expr * expr * expr
   | Letfun of string * string * expr * expr    (* (f, x, fBody, letBody) *)
+  | Seq of expr * expr                         (* Exam *)
   | Fun of string * expr
   | Call of expr * expr
