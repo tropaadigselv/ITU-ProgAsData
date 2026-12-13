@@ -77,6 +77,7 @@ type instr =
   | PRINTC                    // Print s[sp] as character
   | PRINTL                    // Print s[sp] as list
   | PRINTVAL                  // Polymorphic print
+  | PRINTP                    // Print s[sp] as pair
 
   // Start and stop program  
   | LDARGS of int             // Load command line arguments on stack
@@ -88,6 +89,7 @@ type instr =
   | CDR                       // Load second component
   | SETCAR                    // Set first component
   | SETCDR                    // Set second component 
+  | PAIR                      // Create pair cell on heap
 
   // Exceptions
   | THROW                     // Search for exception handle and execute affiliated exception code
@@ -193,6 +195,7 @@ let code = function
   | PRINTC  -> 95
   | PRINTL  -> 96
   | PRINTVAL -> 97
+  | PRINTP -> 98
 
   // Start and stop program  
   | LDARGS _ -> 100
@@ -204,6 +207,7 @@ let code = function
   | CDR    -> 112
   | SETCAR -> 113
   | SETCDR -> 114 
+  | PAIR   -> 115 // Pairs
 
   // Exceptions
   | THROW      -> 120
@@ -255,6 +259,7 @@ let sizeInstr instr =
   | CDR            -> 1
   | SETCAR         -> 1
   | SETCDR         -> 1
+  | PAIR           -> 1  // Pairs
   | PUSHLAB _      -> 2
   | HEAPALLOC _    -> 3  // tag and size
   | HEAPSTI _      -> 2
@@ -270,6 +275,7 @@ let sizeInstr instr =
   | STACKADDR      -> 1
   | HEAPADDR       -> 1
   | PRINTVAL       -> 1  
+  | PRINTP         -> 1  // Pairs
 
 let makeLabEnv (addr, labenv) instr =
   let size = sizeInstr instr      
@@ -348,6 +354,7 @@ let ppInstr (addr,strs) instr =
   | CDR            -> indent "CDR"   
   | SETCAR         -> indent "SETCAR"
   | SETCDR         -> indent "SETCDR"
+  | PAIR           -> indent "PAIR" // Pairs
   | PUSHLAB lab    -> indent ("PUSHLAB " + lab)
   | HEAPALLOC (tag,n) -> indent ("HEAPALLOC " + tag.ToString() + " " + n.ToString())
   | HEAPSTI n      -> indent ("HEAPSTI " + n.ToString())
@@ -363,6 +370,7 @@ let ppInstr (addr,strs) instr =
   | STACKADDR      -> indent "STACKADDR"
   | HEAPADDR       -> indent "HEAPADDR"
   | PRINTVAL       -> indent ("PRINTVAL")  
+  | PRINTP         -> indent ("PRINTP") // Pairs
 
 let ppInstrs (code : instr list) : string =
   String.concat "\n" (List.rev (snd (List.fold ppInstr (0,[]) code)))

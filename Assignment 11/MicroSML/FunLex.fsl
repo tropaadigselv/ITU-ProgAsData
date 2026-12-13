@@ -38,6 +38,8 @@ let keyword s =
     | "nil"       -> NIL
     | "hd"        -> HEAD
     | "tl"        -> TAIL
+    | "fst"       -> FST
+    | "snd"       -> SND
     | "isnil"     -> PRIM1 "isnil"
     | "try"       -> TRY
     | "with"      -> WITH
@@ -74,6 +76,7 @@ rule Token = parse
   | ':'             { COLON }
   | "::"            { CONS }
   | "->"            { RARROW }
+  | ","             { COMMA } (* Added for pairs *)
   | eof             { EOF }
   | _               { failwith "Lexer error: illegal symbol" }
 

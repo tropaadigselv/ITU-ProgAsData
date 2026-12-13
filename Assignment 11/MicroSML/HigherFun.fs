@@ -41,6 +41,7 @@ type 'v env = (string * 'v) list
 type value = 
   | Int of int
   | List of value list
+  | PairV of value * value // Pairs
   | ClosureRef of closure ref
 and closure =
   Closure of string * string * expr<typ,typescheme> * value env // (f, x, fBody, fDeclEnv)
@@ -53,6 +54,9 @@ let rec ppValue = function
   | Int i -> sprintf "%d" i
   | List l -> let elems = List.map ppValue l
               "[" + (String.concat "," elems) + "] "
+  | PairV(e1,e2) -> let v1 = ppValue e1 // Pairs
+                    let v2 = ppValue e2
+                    "(" + v1 + "," + v2 + ") "
   | ClosureRef closRef ->
     match closRef.Value with
     | Closure(f,x,fBody,fDeclEnv) -> "Fn@" + f + "("+ ((List.length fDeclEnv).ToString()) + ") "
@@ -100,6 +104,12 @@ let rec evalExpr (env : value env) (e : expr<typ,typescheme>)
                                       | List [] -> cont (Int 1)
                                       | List _ -> cont (Int 0)
                                       | _ -> Abort ("Prim1: isnil on non list value: " + (ppValue v1))
+                     | ("fst", TypP _) -> match v1 with // Pairs
+                                          | PairV(e1,_) -> cont e1
+                                          | _ -> Abort ("Prim1: fst on non pair value: " + ppValue v1)
+                     | ("snd", TypP _) -> match v1 with // Pairs
+                                          | PairV(_,e2) -> cont e2
+                                          | _ -> Abort ("Prim1: snd on non pair value: " + ppValue v1)
                      | _ -> Abort ("Prim1 "+ope+" not implemented")) econt
   | Prim2(ope, e1, e2,_) ->
     evalExpr env e1
@@ -135,6 +145,8 @@ let rec evalExpr (env : value env) (e : expr<typ,typescheme>)
   | Seq(e1,e2,_) ->
       evalExpr env e1 // Disregard result of e1 and return e2
         (fun _ -> evalExpr env e2 cont econt) econt
+  | Pair(e1,e2,_) -> // Pairs
+      evalExpr env e1 (fun v1 -> evalExpr env e2 (fun v2 -> cont (PairV(v1,v2))) econt) econt
   | Let(valdecs,letBody) -> evalValdecs env valdecs letBody cont econt
   | If(e1, e2, e3) ->
       evalExpr env e1
@@ -205,6 +217,7 @@ let check e =
     | AndAlso(e1,e2,_) -> check' e1 env && check' e2 env
     | OrElse(e1,e2,_) -> check' e1 env && check' e2 env
     | Seq(e1,e2,_) -> check' e1 env && check' e2 env
+    | Pair(e1,e2,_) -> check' e1 env && check' e2 env
     | Let(valdecs, letbody) -> fst (List.fold checkValdec' (true,env) valdecs)
     | If(e1, e2, e3) -> check' e1 env &&
                         check' e2 env &&

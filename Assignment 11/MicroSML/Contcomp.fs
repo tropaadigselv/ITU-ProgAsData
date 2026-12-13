@@ -185,6 +185,8 @@ let rec cExpr (kind: int->var) (varEnv : varEnv) (e : expr<typ,typescheme>) (C: 
        | ("print",t) -> PRINTVAL :: C
        | ("hd",_)    -> CAR :: C  
        | ("tl",_)    ->  CDR :: C
+       | ("fst", _) -> CAR :: C
+       | ("snd", _) -> CDR :: C
        | ("isnil",_) -> NIL :: EQ :: C
        | _ -> failwith ("cExpr.Prim1 "+ope+" not implemented"))
   | Prim2(ope, e1, e2,_) ->
@@ -236,6 +238,10 @@ let rec cExpr (kind: int->var) (varEnv : varEnv) (e : expr<typ,typescheme>) (C: 
     cExpr kind varEnv e1 
       (addINCSP -1 // Remove result of e1
         (cExpr kind varEnv e2 C))
+  | Pair(e1, e2, _) ->
+    cExpr kind varEnv e1
+      (cExpr kind (incVarIdx varEnv 1) e2
+        (PAIR :: C))
   | Let(valdecs,letBody) ->
     let ((_,fdepth') as bodyEnv,vdEnvs) =
       List.fold (fun (accEnv,accVdEnv) vd -> let (nextEnv,vdEnv) = genValdecEnv kind accEnv vd

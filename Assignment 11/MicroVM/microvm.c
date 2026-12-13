@@ -210,6 +210,7 @@ int numGC=0;  // Glocal counter on number of GC.
 #define PRINTC 95    // Print s[sp] as character
 #define PRINTL 96    // Print s[sp] as list
 #define PRINTVAL 97  // Polymorphic print
+#define PRINTP 98    // Print s[sp] as pair
 
 // Start and stop program
 #define LDARGS 100  // Load command line arguments on stack
@@ -221,6 +222,7 @@ int numGC=0;  // Glocal counter on number of GC.
 #define CDR 112     // Load second component
 #define SETCAR 113  // Set first component
 #define SETCDR 114  // Set second component 
+#define PAIR 115    // Create pair sell on heap
 
 // Exceptions
 #define THROW 120    // Search for exception handle and execute affiliated exception code
@@ -274,6 +276,7 @@ void printInstruction(word p[], word pc) {
   case CDR:    printf("CDR"); break;
   case SETCAR: printf("SETCAR"); break;
   case SETCDR: printf("SETCDR"); break;
+  case PAIR:   printf("PAIR"); break;
   case PUSHLAB: printf("PUSHLAB %" WORD_FMT, p[pc+1]); break;
   case HEAPSTI: printf("HEAPSTI "); break;
   case HEAPLDI: printf("HEAPLDI "); break;    
@@ -294,6 +297,7 @@ void printInstruction(word p[], word pc) {
   case PRINTC: printf("PRINTC"); break;
   case PRINTL: printf("PRINTL"); break;
   case PRINTVAL: printf("PRINTVAL"); break;
+  case PRINTP: printf("PRINTP"); break;
   default:     printf("<unknown> %" WORD_FMT, p[pc]); break; 
   }
 }
@@ -441,6 +445,26 @@ void printVal(word i) {
     printObject(i);  // We have an object value
     return;
   } 
+}
+
+void printPair(word i) { // Pairs
+  word *pairPtr = (word *)i;
+
+  if (BlockTag(pairPtr[0]) != CONSTAG) {
+    printf("PRINTP: Expected pair.\n");
+    exit(-1);
+  }
+
+  if (!IsInt(pairPtr[1]) || !IsInt(pairPtr[2])) {
+    printf("PRINTP: Expected scalar pair elements.\n");
+    exit(-1);
+  }
+
+  printf("(");
+  printf("%" WORD_FMT, Untag(pairPtr[1]));
+  printf(",");
+  printf("%" WORD_FMT, Untag(pairPtr[2]));
+  printf(") ");
 }
 
 void printNL() {
@@ -691,6 +715,13 @@ int execcode(word p[], word s[], word iargs[], int iargc, int /* boolean */ trac
       word* p = (word*)s[sp]; 
       p[2] = v;
     } break;
+    case PAIR: {
+        word* p = allocate(CONSTAG, 2, s, sp); 
+        p[1] = (word)s[sp-1];
+        p[2] = (word)s[sp];
+        s[sp-1] = (word)p;
+        sp--;
+    } break;
     case PUSHLAB: {
       s[++sp] = (word)(Tag(p[pc++]));
     } break;
@@ -825,6 +856,8 @@ int execcode(word p[], word s[], word iargs[], int iargc, int /* boolean */ trac
       printList(s[sp]); break;
     case PRINTVAL:
       printVal(s[sp]); break;
+    case PRINTP:
+      printPair(s[sp]); break;
     default:
       printf("Illegal instruction %" WORD_FMT " at address %" WORD_FMT " (%" WORD_FMT ")\n", p[pc-1], pc-1, (word)&p[pc-1]);
       heapStatistics();

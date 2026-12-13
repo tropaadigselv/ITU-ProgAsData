@@ -10,6 +10,7 @@ type expr<'a,'b> =
   | AndAlso of expr<'a,'b> * expr<'a,'b> * 'a option
   | OrElse of expr<'a,'b> * expr<'a,'b> * 'a option
   | Seq of expr<'a,'b> * expr<'a,'b> * 'a option
+  | Pair of expr<'a,'b> * expr<'a,'b> * 'a option
   | Prim2 of string * expr<'a,'b> * expr<'a,'b> * 'a option
   | Prim1 of string * expr<'a,'b> * 'a option
   | If of expr<'a,'b> * expr<'a,'b> * expr<'a,'b>
@@ -46,6 +47,7 @@ let rec ppExpr' fPPa fPPb i e =
   | AndAlso(e1,e2,aOpt) -> "(" + (ppExpr' fPPa fPPb i e1) + " && " + (ppExpr' fPPa fPPb i e2) + ")" + (fPPa aOpt)
   | OrElse (e1,e2,aOpt) -> "(" + (ppExpr' fPPa fPPb i e1) + " || " + (ppExpr' fPPa fPPb i e2) + ")" + (fPPa aOpt)
   | Seq(e1,e2,aOpt) -> "(" + (ppExpr' fPPa fPPb i e1) + " ; " + (ppExpr' fPPa fPPb i e2) + ")" + (fPPa aOpt)
+  | Pair(e1,e2,aOpt) -> "(" + (ppExpr' fPPa fPPb i e1) + " , " + (ppExpr' fPPa fPPb i e2) + ")" + (fPPa aOpt) // Pairs
   | Let(valdecs,letBody) ->
       "\n" + (indent (i+2)) + "let\n" + (ppValdecs fPPa fPPb (i+4) valdecs) + "\n" + (indent (i+2)) + "in\n" +
       (indent (i+4)) + (ppExpr' fPPa fPPb (i+2) letBody) + "\n" + (indent (i+2)) + "end"
@@ -87,6 +89,7 @@ let rec getOptExpr e : 'a Option =
   | AndAlso(_,_,aOpt) -> aOpt
   | OrElse(_,_,aOpt) -> aOpt
   | Seq(_,_,aOpt) -> aOpt
+  | Pair(_,_,aOpt) -> aOpt              // Pairs
   | Prim2(ope,e1,e2,aOpt) -> aOpt
   | Prim1(ope,e,aOpt) -> aOpt
   | If(e1,e2,e3) -> getOptExpr e3       // e2 and e3 has same type
@@ -106,6 +109,7 @@ let tailcalls p : program<'a,'b> =
     | AndAlso(e1,e2,aOpt) -> AndAlso(tc' false e1,tc' tPos e2,aOpt)
     | OrElse(e1,e2,aOpt) -> OrElse(tc' false e1,tc' tPos e2,aOpt)
     | Seq(e1,e2,aOpt) -> Seq(tc' false e1,tc' tPos e2,aOpt)
+    | Pair(e1,e2,aOpt) -> Pair(tc' false e1,tc' false e2,aOpt)       // Pairs
     | Prim2(ope,e1,e2,aOpt) -> Prim2(ope,tc' false e1,tc' false e2,aOpt)
     | Prim1(ope,e,aOpt) -> Prim1(ope,tc' false e,aOpt)
     | If(e1,e2,e3) -> If(tc' false e1,tc' tPos e2,tc' tPos e3)
@@ -140,6 +144,7 @@ let rec freevars e : string Set =
   | AndAlso(e1,e2,_) -> (freevars e1) + (freevars e2)
   | OrElse(e1,e2,_) -> (freevars e1) + (freevars e2)
   | Seq(e1,e2,_) -> (freevars e1) + (freevars e2)
+  | Pair(e1,e2,_) -> (freevars e1) + (freevars e2)    // Pairs
   | Let(valdecs,letBody) ->
     // Below (... +fvs - bvs) assumes alpha conversion. See ex11.sml for an example where
     //   it fails. Alpha conversion is covered as an exercise.
